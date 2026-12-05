@@ -1,6 +1,6 @@
 # Ащысу каскады · 3D модель
 
-**Сайт:** https://aypitek.github.io/ashchysu-3d/
+**Сайт:** https://aypitek.github.io/ekibastuz-bayan-su-basu/
 
 Интерактивная 3D-модель к научному проекту «Екібастұз-Баян аумағындағы су басу мәселесі».
 
