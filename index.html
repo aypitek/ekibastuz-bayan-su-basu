@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ащысу каскады 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer for a school science defence: calm, exact, proud of the idea
+   IDEA a museum relief model (макет) of the Ekibastuz–Bayanaul region, lit at golden hour, flags on pins
+   PICTURE the 3D diorama itself: Ащысу, four dams, the pipeline and the Satpayev canal, driven by a month scrubber
+   COLOUR white frame; steppe gold, Bayanaul granite rose, water blue #2f7cc0, canal teal #0f7378, project orange #e0581f, flood red #c8322a
+   TYPE Unbounded 600 for titles and figures + Onest for text (both carry Kazakh Cyrillic)
+   LAYOUT laptop: header band, scene left with story card right, month bar along the bottom; phone: header, scene, bar, card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13171a);--ink:light-dark(#17222a,#ebe7e0);--mut:light-dark(#56636c,#a3abb1);--line:light-dark(#e2e5e7,#2a3237);--soft:light-dark(#f2f4f3,#1c2226);--s1:light-dark(#86a9d0,#0e1a27);--s2:light-dark(#cbd8e2,#22303d);--s3:light-dark(#ecd6b4,#463b33);--water:#2f7cc0;--proj:#e0581f;--canal:#0f7378;--flood:#c8322a;--ok:#2e7d4f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.hd{grid-row:1;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:14px max(2vw,16px);border-bottom:1px solid var(--line)}
+h1{font:600 clamp(24px,2.4vw,32px)/1.05 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.hd p{margin:5px 0 0;color:var(--mut);font-size:15px}
+.tg{display:flex;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--soft)}
+.seg button{font:600 15px Onest,system-ui,sans-serif;min-height:42px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mNo[aria-pressed=true]{background:var(--water);color:#fff}
+#mYes[aria-pressed=true]{background:var(--proj);color:#1c0d04}
+button:focus-visible,.chart:focus-within{outline:3px solid var(--proj);outline-offset:2px}
+.stage{grid-row:2;grid-column:1;position:relative;overflow:hidden;background:linear-gradient(180deg,var(--s1) 0%,var(--s2) 55%,var(--s3) 100%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;display:flex;gap:6px;align-items:baseline;font:600 13px/1.25 Onest,system-ui,sans-serif;background:#15212a;color:#f4f1ea;padding:4px 8px;border-radius:7px;white-space:nowrap}
+.lab::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:9px;background:inherit;transform:translateX(-50%)}
+.lab b{font:600 13px Unbounded,system-ui,sans-serif}
+.lab small{font-size:13px;font-weight:400;opacity:.9}
+.lab.far b~.nm,.lab.far small{display:none}
+[hidden]{display:none!important}
+.lab.river{background:#1e5d96}
+.lab.canal{background:var(--canal)}
+.lab.proj{background:var(--proj);color:#1c0d04}
+.lab.flood{background:var(--flood);color:#fff}
+.lab.hid{display:none}
+.hint{position:absolute;left:12px;bottom:12px;margin:0;font-size:13px;background:rgba(21,33,42,.78);color:#f2efe8;padding:5px 10px;border-radius:8px}
+.load{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font-weight:600;color:#15212a}
+.card{grid-row:2;grid-column:2;overflow-y:auto;padding:18px 22px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stops button{min-height:44px;display:flex;align-items:center;gap:7px;padding:0 10px;font:600 14px Onest,system-ui,sans-serif;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;cursor:pointer;text-align:left}
+.stops button:hover{border-color:var(--mut)}
+.stops button b{font:600 13px Unbounded,system-ui,sans-serif;color:var(--mut)}
+.stops button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stops button[aria-current=true] b{color:inherit}
+.card h2{font:600 21px/1.2 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:6px 0 0;text-wrap:balance}
+.card p{margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.fg{background:var(--soft);border-radius:10px;padding:10px 12px}
+.fg b{display:block;font:600 18px/1.2 Unbounded,system-ui,sans-serif;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mut)}
+.res{list-style:none;margin:0;padding:0}
+.res li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.res i{font:600 14px Unbounded,system-ui,sans-serif;font-style:normal;color:var(--proj)}
+.res em{font-style:normal;font-weight:600;white-space:nowrap}
+.res span{grid-column:2/-1;font-size:14px;color:var(--mut)}
+.note{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.note p{font-size:13px;color:var(--mut)}
+.bar{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:10px max(2vw,16px);border-top:1px solid var(--line)}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+.chart{position:relative;height:108px;border-radius:8px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chart input{position:absolute;top:0;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none;background:transparent}
+.chart input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:80px}
+.chart input::-moz-range-thumb{width:2px;height:80px;border:0}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(9em,auto));gap:6px 20px}
+.rd span{display:block;font-size:13px;color:var(--mut);white-space:nowrap}
+.rd b{font:600 18px/1.25 Unbounded,system-ui,sans-serif;white-space:nowrap}
+.chip{display:inline-block;font-style:normal;font-size:13px;font-weight:600;padding:1px 7px;border-radius:6px;margin-left:6px;color:#fff;background:var(--ok);white-space:nowrap;vertical-align:2px}
+.chip.bad{background:var(--flood)}
+svg text{font:13px Onest,system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(max-width:899px){html,body{height:auto}.app{display:block}.stage{height:58svh;min-height:340px}.card{border-left:0;border-top:1px solid var(--line)}.bar{grid-template-columns:auto minmax(0,1fr)}.reads{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.rd span,.rd b{white-space:normal}}
+@media(max-width:600px){.reads{grid-template-columns:repeat(2,minmax(0,1fr))}.hd p{font-size:14px}.seg button{padding:0 12px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <div><h1 id="ttl">Ащысу каскады</h1><p id="sub">Екібастұз-Баянауыл өңіріндегі су басу мәселесі · 3D модель</p></div>
+    <div class="tg">
+      <div class="seg" role="group" aria-label="Режим"><button type="button" id="mNo" aria-pressed="true">Жобасыз</button><button type="button" id="mYes" aria-pressed="false">Жобамен</button></div>
+      <div class="seg" role="group" aria-label="Тіл / Язык"><button type="button" id="lKz" aria-pressed="true">Қаз</button><button type="button" id="lRu" aria-pressed="false">Рус</button></div>
+    </div>
+  </header>
+  <section class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="labels"></div>
+    <p class="hint" id="hint">Сүйреп айналдырыңыз · дөңгелекпен жақындатыңыз</p>
+    <p class="load" id="load">3D модель жүктелуде…</p>
+  </section>
+  <footer class="bar">
+    <button type="button" class="play" id="play" aria-label="Ойнату"></button>
+    <div class="chart"><svg id="hg" aria-hidden="true"></svg><input type="range" id="tr" min="0" max="11.99" step="0.05" value="3.5" aria-label="Ай"></div>
+    <div class="reads">
+      <div class="rd"><span id="rInL">Ағын</span><b id="rIn">—</b></div>
+      <div class="rd"><span id="rBL">Бірлік тұсында</span><b id="rB">—</b><i class="chip" id="rBs"></i></div>
+      <div class="rd"><span id="rRL">Су қоймалардың толуы</span><b id="rR">—</b></div>
+      <div class="rd"><span id="rCL">Каналға беріледі</span><b id="rC">—</b></div>
+    </div>
+  </footer>
+  <aside class="card">
+    <nav class="stops" id="stops" aria-label="Экскурсия"></nav>
+    <h2 id="sT"></h2>
+    <p id="sP"></p>
+    <ol class="res" id="sL"></ol>
+    <div class="figs" id="sF"></div>
+    <div class="note"><p id="note"></p><p id="cr"></p></div>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const QM=[0.4,0.4,2,50,18,3,0.6,0.5,0.5,0.6,0.6,0.5];
+const TX={
+ kz:{ttl:'Ащысу каскады',sub:'Екібастұз-Баянауыл өңіріндегі су басу мәселесі · 3D модель',no:'Жобасыз',yes:'Жобамен',inL:'Ағын',bL:'Бірлік тұсында',rL:'Су қоймалардың толуы',cL:'Каналға беріледі',ok:'арнада',fl:'су басу қаупі',flood:' · су басу!',hint:'Сүйреп айналдырыңыз · дөңгелекпен жақындатыңыз',play:'Ойнату',pause:'Тоқтату',mon:'Ай',
+  mo:['Қаң','Ақп','Нау','Сәу','Мам','Мау','Шіл','Там','Қыр','Қаз','Қар','Жел'],lg:['табиғи ағын','Бірлік тұсында','арна 3 м³/с','ұсталған су'],
+  note:'Шартты модель, масштаб сақталмаған. Ағын «Ащысу өзенінің маусымдық су ағыны» сызбасынан алынған. «Жобамен» режимі жоба гипотезасын көрсетеді: каскад тасқын шыңын ұстап, Бірлік тұсындағы ағынды арна сыйымдылығына дейін азайтады.',
+  cr:'Жоба авторлары: Абай Аңсар, Едилов Бибарыс · ғылыми жетекші Касымов Т.Ж.',fail:'3D көрініс ашылмады. Интернет байланысын тексеріп, бетті қайта ашыңыз.'},
+ ru:{ttl:'Каскад Ащысу',sub:'Проблема паводков в Экибастуз-Баянаульском регионе · 3D-модель',no:'Без проекта',yes:'С проектом',inL:'Приток',bL:'У Бирлика',rL:'Заполнение водохранилищ',cL:'Подаётся в канал',ok:'в русле',fl:'угроза подтопления',flood:' · подтопление!',hint:'Перетаскивайте, чтобы вращать · колесо — приблизить',play:'Пуск',pause:'Пауза',mon:'Месяц',
+  mo:['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],lg:['естественный сток','у Бирлика','русло 3 м³/с','задержанная вода'],
+  note:'Условная модель, масштаб не соблюдён. Расход взят с графика сезонного стока Ащысу. Режим «С проектом» показывает гипотезу проекта: каскад срезает пик паводка и снижает расход у Бирлика до пропускной способности русла.',
+  cr:'Авторы проекта: Абай Аңсар, Едилов Бибарыс · научный руководитель Касымов Т.Ж.',fail:'Не удалось открыть 3D-сцену. Проверьте интернет и откройте страницу заново.'}
+};
+const ST=[
+ {cam:[-72,178,228,6,-4,-4],mode:null,t:null,
+  kz:{n:'Шолу',h:'Ащысу: көктемде артық, жазда тапшы',p:'Ащысу — Шаған өзенінің оң жақ саласы, негізінен қар суымен қоректенеді. Көктемде ағын 50 м³/с-қа дейін жетеді, ал табиғи арна небәрі 3 м³/с өткізеді. Жазда ағын 0,5 м³/с-қа дейін төмендейді. Ай сызбасынан уақытты таңдап, «Жобасыз» және «Жобамен» режимдерін салыстырыңыз.',f:[['50 м³/с','көктемгі шың'],['3 м³/с','арна сыйымдылығы'],['16,7 есе','айырмашылық'],['0,5 м³/с','жазғы ағын']]},
+  ru:{n:'Обзор',h:'Ащысу: весной избыток, летом нехватка',p:'Ащысу — правый приток реки Шаган, питается в основном талыми водами. Весной расход достигает 50 м³/с, а естественное русло пропускает лишь 3 м³/с. Летом расход падает до 0,5 м³/с. Выберите месяц на графике и сравните режимы «Без проекта» и «С проектом».',f:[['50 м³/с','весенний пик'],['3 м³/с','пропускная способность русла'],['в 16,7 раза','разница'],['0,5 м³/с','летний сток']]}},
+ {cam:[-24,30,50,-48,0,14],mode:0,t:3.5,
+  kz:{n:'Су басу',h:'Бірлік: 2015–2025 жж. су басу',p:'2015 жылы сәуірде Ащысу арнасынан асып, Бірлік ауылы маңына жайылды. 2019 жылы Ульяновский–Керней–Қалқаман жолының бір бөлігі шайылды. 2020 жылдан бері алдын ала шаралар жүргізілуде, бірақ көктемгі артық су әлі де пайдаланылмай ағып кетеді.',f:[['2015','ең ірі тасқын'],['≈900 млн ₸','жол мен көпірлерге залал'],['1,2 млн м³','2020 ж. шығарылған қар']]},
+  ru:{n:'Паводок',h:'Бирлик: паводки 2015–2025 гг.',p:'В апреле 2015 года Ащысу вышла из берегов и затопила окрестности села Бирлик. В 2019 году размыло участок дороги Ульяновский–Керней–Калкаман. С 2020 года ведутся превентивные меры, но весенняя вода по-прежнему уходит без пользы.',f:[['2015','крупнейший паводок'],['≈900 млн ₸','ущерб дорогам и мостам'],['1,2 млн м³','вывезено снега в 2020 г.']]}},
+ {cam:[-60,42,62,22,0,34],mode:1,t:4.6,
+  kz:{n:'Каскад',h:'Ұсыныс: 4 реттеуші су қоймасы',p:'Ащысу бойындағы каскад тасқын суын кезең-кезеңімен ұстап қалады. Жалпы алдын ала сыйымдылығы ≈5–7 млн м³: бұл дайын құрылыс жобасының параметрлері емес, алдын ала есептік ұсыныс.',
+   li:[['Айыртау–Желтау','0,5–1 млн м³','тасқынның алғашқы толқынын ұстайды'],['Қаратоқа бөгетінен төмен','1–1,5 млн м³','Ақжар мен Қаратоқа ағынын үйлестіреді'],['Майқайың','1,5–2 млн м³','республикалық жолды қорғайды'],['Ақмектеп–Бірлік','2–2,5 млн м³','каскадтың соңғы буфері']]},
+  ru:{n:'Каскад',h:'Предложение: 4 регулирующих водохранилища',p:'Каскад на Ащысу поэтапно задерживает паводковую воду. Общая предварительная ёмкость ≈5–7 млн м³: это не параметры готового проекта, а предварительная расчётная оценка.',
+   li:[['Айыртау–Желтау','0,5–1 млн м³','задерживает первую волну паводка'],['Ниже плотины Каратока','1–1,5 млн м³','согласует сток Акжара и Каратоки'],['Майкаин','1,5–2 млн м³','защищает республиканскую трассу'],['Акмектеп–Бирлик','2–2,5 млн м³','последний буфер каскада']]}},
+ {cam:[-80,52,28,-12,0,-16],mode:1,t:6.2,
+  kz:{n:'Құбыр',h:'Су құбыры: Ащысудан Сәтбаев каналына',p:'Реттелген судың бір бөлігі напорлы құбырмен, НС-1 көтергіш станциясы арқылы, Сәтбаев каналына НС-12 маңында беріледі. Ашық арна арзанырақ, бірақ булану мен сүзілу шығыны көп; жабық құбыр қымбатырақ, бірақ шығыны аз. Нақты нұсқа техникалық-экономикалық зерттеуден кейін таңдалады.',f:[['30–40 км','трасса'],['600–1000 мм','құбыр диаметрі'],['40–70 м','напор'],['1–2 м³/с','НС-1 өнімділігі'],['30–70 млрд ₸','алдын ала құны']]},
+  ru:{n:'Водовод',h:'Водовод: от Ащысу до канала Сатпаева',p:'Часть зарегулированной воды по напорному водоводу через насосную станцию НС-1 подаётся в канал Сатпаева в районе НС-12. Открытый канал дешевле, но больше потерь на испарение и фильтрацию; закрытый трубопровод дороже, но потери меньше. Вариант выбирается после технико-экономического обоснования.',f:[['30–40 км','трасса'],['600–1000 мм','диаметр трубы'],['40–70 м','напор'],['1–2 м³/с','производительность НС-1'],['30–70 млрд ₸','предварительная стоимость']]}},
+ {cam:[6,30,-14,30,0,-55],mode:1,t:6.2,
+  kz:{n:'Канал',h:'Қ.И. Сәтбаев атындағы Ертіс–Қарағанды каналы',p:'1949 ж. Ш. Шоқин ұсынған идеяны Қ. Сәтбаев қолдады. Құрылысы 1962 ж. басталып, 1968 ж. пайдалануға берілді, 1974 ж. толық аяқталды. Жоба жаңа магистраль салмайды: бар инфрақұрылымды қосымша сумен толықтырады.',f:[['≈458 км','ұзындығы'],['22','насос станциясы'],['76 → 13 м³/с','өткізу қабілеті'],['1962–1974','салынған жылдары']]},
+  ru:{n:'Канал',h:'Канал Иртыш–Караганда им. К.И. Сатпаева',p:'Идею Ш. Шокина 1949 года поддержал К. Сатпаев. Строительство начато в 1962 году, канал введён в 1968-м и полностью завершён в 1974-м. Проект не строит новую магистраль, а дополняет водой существующую инфраструктуру.',f:[['≈458 км','протяжённость'],['22','насосные станции'],['76 → 13 м³/с','пропускная способность'],['1962–1974','годы строительства']]}},
+ {cam:[-62,24,-22,-125,-3,-42],mode:null,t:null,
+  kz:{n:'Астана',h:'Астана: ұзақ мерзімді су қауіпсіздігі',p:'Астана (Вячеслав) су қоймасы 1969 ж. салынған, ≈500 мың адамға есептелген. Қала халқы 25 жылда 4 еседен астам өсті. Жоба Астана мәселесін толық шешпейді: мақсаты — ұзақ мерзімді резервтік мүмкіндік қалыптастыру. Суды көбейту емес, бар суды дұрыс басқару.',f:[['381 мың','2000 ж.'],['1 529 мың','2025 ж.'],['2 400 мың','2050 ж. болжам']]},
+  ru:{n:'Астана',h:'Астана: долгосрочная водная безопасность',p:'Астанинское (Вячеславское) водохранилище построено в 1969 году и рассчитано на ≈500 тыс. жителей. Население города за 25 лет выросло более чем в 4 раза. Проект не решает проблему Астаны полностью: его цель — долгосрочный резерв. Не увеличить воду, а правильно управлять имеющейся.',f:[['381 тыс.','2000 г.'],['1 529 тыс.','2025 г.'],['2 400 тыс.','прогноз на 2050 г.']]}}
+];
+let lang='kz',mode=0,m=0,t=3.5,playing=false,cur=0,has3d=false,hook=null,fly=null,rdc='';
+const sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const Qin=tt=>{const u=tt-.5,i=Math.floor(u),f=sm(u-i),a=((i%12)+12)%12;return QM[a]+(QM[(a+1)%12]-QM[a])*f;};
+const FILL=new Float32Array(1200);
+{let F=.1;for(let p=0;p<3;p++)for(let k=0;k<1200;k++){const tt=k/100,ex=Math.max(0,Qin(tt)-3),out=(tt>=5&&tt<9.5)?.16:.03;F=cl(F+(ex/55-out)*.01,0,1);FILL[k]=F;}}
+const fillAt=tt=>FILL[cl(Math.floor(tt*100),0,1199)];
+const pipeAt=tt=>(tt>3.3&&tt<10)?1.5*sm((fillAt(tt)-.08)/.12):0;
+const sev=q=>q<=3?0:Math.pow(Math.min(1,(q-3)/22),.8);
+const lvl=q=>.22+.63*Math.min(q,3)/3+.9*sev(q);
+const qk=k=>{const q=Qin(t),c=Math.min(q,3);return q-(q-c)*k/4*m;};
+const fmt=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:v<10?1:0});
+const tr=$('#tr'),hg=$('#hg');
+const ICON={play:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',pause:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>'};
+
+function drawHG(){
+ const W=hg.clientWidth,H=hg.clientHeight;if(!W||!H)return;
+ const ml=30,mr=8,mt=6,mb=20,pw=W-ml-mr,ph=H-mt-mb,X=v=>ml+v/12*pw,Y=q=>mt+(1-q/50)*ph,L=TX[lang];
+ let a='',c='',cb='';
+ for(let k=0;k<=240;k++){const v=k/20,q=Qin(v);a+=(k?'L':'M')+X(v).toFixed(1)+' '+Y(q).toFixed(1);c+=(k?'L':'M')+X(v).toFixed(1)+' '+Y(Math.min(q,3)).toFixed(1);}
+ for(let k=240;k>=0;k--){const v=k/20;cb+='L'+X(v).toFixed(1)+' '+Y(Math.min(Qin(v),3)).toFixed(1);}
+ let s='';
+ [0,25,50].forEach(q=>{s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(q)}" y2="${Y(q)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(q)+4}" text-anchor="end">${q}</text>`;});
+ s+=`<path d="${a}L${X(12)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="#2f7cc0" fill-opacity=".16"/>`;
+ if(mode)s+=`<path d="${a}${cb}Z" fill="#e0581f" fill-opacity=".4"/>`;
+ s+=`<path d="${a}" fill="none" stroke="#2f7cc0" stroke-width="2.5"/>`;
+ s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(3)}" y2="${Y(3)}" stroke="#c8322a" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ if(mode)s+=`<path d="${c}" fill="none" style="stroke:var(--ink)" stroke-width="2"/>`;
+ L.mo.forEach((mm,i)=>{if(W<520&&i%2)return;s+=`<text x="${X(i+.5)}" y="${H-4}" text-anchor="middle">${mm}</text>`;});
+ const lg=[[L.lg[0],'line','#2f7cc0'],[L.lg[2],'dash','#c8322a']];if(mode)lg.push([L.lg[1],'line','var(--ink)'],[L.lg[3],'box','#e0581f']);
+ const xe=W-mr-26;
+ lg.forEach(([n,k,col],r)=>{const y=mt+11+r*16;s+=`<text x="${xe}" y="${y+4}" text-anchor="end">${n}</text>`;
+  s+=k==='box'?`<rect x="${xe+6}" y="${y-5}" width="16" height="10" rx="2" fill="#e0581f" fill-opacity=".5"/>`:`<line x1="${xe+6}" x2="${xe+22}" y1="${y}" y2="${y}" style="stroke:${col}" stroke-width="2.5"${k==='dash'?' stroke-dasharray="4 3"':''}/>`;});
+ s+=`<line id="cur" y1="${mt}" y2="${Y(0)}" style="stroke:var(--ink)" stroke-width="1.5"/><circle id="curD" r="5" style="fill:var(--ink);stroke:var(--bg)" stroke-width="2"/>`;
+ hg.innerHTML=s;hg._X=X;hg._Y=Y;
+ tr.style.left=ml+'px';tr.style.width=pw+'px';tr.style.height=(ph+mt)+'px';
+ cursor();
+}
+function cursor(){if(!hg._X)return;const c=hg.querySelector('#cur'),d=hg.querySelector('#curD'),x=hg._X(t).toFixed(1);c.setAttribute('x1',x);c.setAttribute('x2',x);d.setAttribute('cx',x);d.setAttribute('cy',hg._Y(Qin(t)).toFixed(1));}
+const roC=new ResizeObserver(drawHG);roC.observe(hg);
+
+function rd(){
+ const L=TX[lang],q=Qin(t),qb=qk(4),F=fillAt(t),P=pipeAt(t)*m,mo=L.mo[Math.floor(t)%12];
+ const key=[q,qb,F,P].map(v=>v.toFixed(2)).join()+mode+lang+mo;if(key===rdc)return;rdc=key;
+ $('#rInL').textContent=L.inL+' · '+mo;$('#rIn').textContent=fmt(q)+' м³/с';$('#rB').textContent=fmt(qb)+' м³/с';
+ const bad=qb>3.2,ch=$('#rBs');ch.textContent=bad?L.fl:L.ok;ch.className='chip'+(bad?' bad':'');
+ $('#rR').textContent=mode?Math.round(F*100)+' %':'—';$('#rC').textContent=mode?fmt(P)+' м³/с':'—';
+}
+function stops(){
+ $('#stops').innerHTML=ST.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===cur}"><b>${i+1}</b>${s[lang].n}</button>`).join('');
+ const s=ST[cur][lang];$('#sT').textContent=s.h;$('#sP').textContent=s.p;
+ $('#sF').innerHTML=(s.f||[]).map(([v,l])=>`<div class="fg"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('#sL').innerHTML=(s.li||[]).map(([a,b,c],k)=>`<li><i>${k+1}</i><b>${a}</b><em>${b}</em><span>${c}</span></li>`).join('');
+ $('#sL').hidden=!s.li;$('#sF').hidden=!s.f;
+}
+function updPlay(){const b=$('#play');b.innerHTML=playing?ICON.pause:ICON.play;b.setAttribute('aria-label',playing?TX[lang].pause:TX[lang].play);}
+function setMode(v){mode=v;if(!has3d)m=v;$('#mNo').setAttribute('aria-pressed',String(!v));$('#mYes').setAttribute('aria-pressed',String(!!v));drawHG();rd();}
+function txt(){
+ const L=TX[lang];document.documentElement.lang=lang==='kz'?'kk':'ru';
+ $('#ttl').textContent=L.ttl;$('#sub').textContent=L.sub;$('#mNo').textContent=L.no;$('#mYes').textContent=L.yes;$('#hint').textContent=L.hint;$('#note').textContent=L.note;$('#cr').textContent=L.cr;
+ $('#rBL').textContent=L.bL;$('#rRL').textContent=L.rL;$('#rCL').textContent=L.cL;tr.setAttribute('aria-label',L.mon);
+ $('#lKz').setAttribute('aria-pressed',String(lang==='kz'));$('#lRu').setAttribute('aria-pressed',String(lang==='ru'));
+ updPlay();stops();drawHG();rdc='';rd();if(hook)hook();
+}
+function go(i){cur=i;const s=ST[i];if(s.mode!==null)setMode(s.mode);if(s.t!==null){t=s.t;tr.value=t;cursor();}playing=false;updPlay();stops();rd();if(fly)fly(s.cam);}
+$('#stops').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);});
+$('#mNo').onclick=()=>setMode(0);$('#mYes').onclick=()=>setMode(1);
+$('#lKz').onclick=()=>{lang='kz';txt();};$('#lRu').onclick=()=>{lang='ru';txt();};
+$('#play').onclick=()=>{playing=!playing;updPlay();};
+tr.addEventListener('input',()=>{t=+tr.value;playing=false;updPlay();cursor();rd();});
+
+function init(){
+ const stage=$('#stage'),cv=$('#cv');
+ const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0,0);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ const S=new THREE.Scene();S.fog=new THREE.Fog(0xe6d3b5,380,950);
+ const cam=new THREE.PerspectiveCamera(40,1,1,1600);
+ const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=18;ctl.maxDistance=360;ctl.maxPolarAngle=1.3;
+ S.add(new THREE.HemisphereLight(0xe3ecf6,0x6b5a3c,.62));
+ const sun=new THREE.DirectionalLight(0xffe2b8,.95);sun.position.set(-110,140,90);sun.castShadow=true;
+ const sc=sun.shadow.camera;sc.left=-150;sc.right=150;sc.top=130;sc.bottom=-130;sc.near=10;sc.far=520;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.4;S.add(sun);
+
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const hash=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);};
+ const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),v=sm(y-yi),a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+ const fbm=(x,y)=>{let s=0,a=.5,f=1;for(let i=0;i<4;i++){s+=a*vn(x*f,y*f);f*=2.03;a*=.5;}return s/.9375;};
+ const lin=(x,z)=>.035*x+.06*z;
+ const DM=[[84,76,12,11],[108,80,14,12],[113,58,10,10],[70,74,8,9],[95,92,12,14],[60,86,7,9],[120,40,7,10],[-20,-17,4,9],[-85,55,4,16],[-70,-15,3,18],[45,10,3,14],[80,-20,3,18]];
+ const mas=(x,z)=>{let s=0;for(const[a,b,h,r]of DM){const dx=x-a,dz=z-b;s+=h*Math.exp(-(dx*dx+dz*dz)/(r*r));}return s;};
+ const path=(pts,n)=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal').getSpacedPoints(n);
+ const near=(P,x,z)=>{let bd=1e12,bi=0;for(let i=0;i<P.length;i++){const dx=P[i].x-x,dz=P[i].z-z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i;}}return[Math.sqrt(bd),bi];};
+ const tang=(P,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];return new THREE.Vector3(b.x-a.x,0,b.z-a.z).normalize();};
+ const spacing=P=>{let l=0;for(let i=1;i<P.length;i++)l+=P[i].distanceTo(P[i-1]);return l/(P.length-1);};
+
+ const RP=path([[100,74],[88,64],[75,56],[62,50],[50,46],[38,43],[26,38],[14,33],[4,30],[-6,27.5],[-16,24.5],[-26,21],[-36,18.5],[-50,15.5],[-64,12],[-82,9],[-100,6],[-119.5,3]],500),NR=RP.length;
+ const RB=RP.map(p=>lin(p.x,p.z)-2.2+.6*mas(p.x,p.z));for(let i=1;i<NR;i++)RB[i]=Math.min(RB[i],RB[i-1]-.004);
+ const RT=RP.map((p,i)=>tang(RP,i)),sp=spacing(RP);
+ const CP=path([[119.5,-62],[90,-57],[60,-53],[30,-50],[5,-49],[-25,-47],[-55,-45],[-85,-43],[-119.5,-40]],400),NC=CP.length;
+ const CB=CP.map(p=>lin(p.x,p.z)-1.7);for(let i=1;i<NC;i++)CB[i]=Math.min(CB[i],CB[i-1]-.003);
+ const CT=CP.map((p,i)=>tang(CP,i)),spc=spacing(CP);
+ const RES=[[60,49.3],[32,40.5],[4,30],[-26,21]].map(([x,z],k)=>{const i=near(RP,x,z)[1],j=Math.max(0,i-Math.round(9/sp)),tc=RT[j];return{k,i,c:RP[j],tx:tc.x,tz:tc.z,bed:RB[i],z0:Math.max(0,i-Math.round(19/sp))};});
+ const zone=new Int8Array(NR).fill(-1),kd=new Uint8Array(NR);
+ for(let i=0;i<NR;i++)for(const r of RES){if(i>=r.z0&&i<=r.i)zone[i]=r.k;if(r.i<i)kd[i]++;}
+ const FPS=[{x:-50,z:15.5,a:15,b:9},{x:-3,z:28,a:6,b:5}];
+ const bowl=(x,z,h)=>{for(const r of RES){const dx=x-r.c.x,dz=z-r.c.z,u=dx*r.tx+dz*r.tz,w2=-dx*r.tz+dz*r.tx,e=Math.hypot(u/9.5,w2/7);if(e<1)h+=(Math.min(h,r.bed-.6)-h)*sm((1-e)/.55);}return h;};
+ const FY=RP.map((p,i)=>bowl(p.x,p.z,RB[i]));
+
+ const geo=new THREE.PlaneGeometry(240,160,240,160);geo.rotateX(-Math.PI/2);
+ const pos=geo.attributes.position,N=pos.count,hN=new Float32Array(N),hY=new Float32Array(N),col=new Float32Array(N*3);
+ const cG=new THREE.Color(0xc9ad62),cO=new THREE.Color(0x98974f),cV=new THREE.Color(0x6e8a45),cR=new THREE.Color(0xb35b3f),cR2=new THREE.Color(0xd4865a),cD=new THREE.Color(0xc4ad7c),tc=new THREE.Color(),t2=new THREE.Color();
+ for(let v=0;v<N;v++){
+  const x=pos.getX(v),z=pos.getZ(v),mv=mas(x,z),[dr,ri]=near(RP,x,z),[dc,ci]=near(CP,x,z);
+  const rw=(x>40&&z>28)?sm((mv-3)/6):0,bed=RB[ri];
+  let h=lin(x,z)+mv+rw*(fbm(x*.2+4,z*.2+9)-.5)*2.4+fbm(x*.045+3,z*.045+7)*2.4*sm(dc/14),fw=0;
+  for(const f of FPS){const e=Math.hypot((x-f.x)/f.a,(z-f.z)/f.b);if(e<1){const w=sm((1-e)/.4);fw=Math.max(fw,w);h+=(bed+1-h)*w;}}
+  const tg=dr<1.2?bed:dr<2.2?bed+sm(dr-1.2):bed+1+.25*sm((dr-2.2)/3.8);h+=(tg-h)*sm(1-(dr-6)/4);
+  h+=(CB[ci]-h)*sm(1-(dc-2.2)/1.6);
+  if(dc>3.6&&dc<6.8)h+=.55*Math.sin((dc-3.6)/3.2*Math.PI);
+  hN[v]=h;hY[v]=bowl(x,z,h);
+  tc.copy(cG).lerp(cO,fbm(x*.09+11,z*.09+5));
+  if(dr<10)tc.lerp(cV,(1-dr/10)*.75);
+  if(fw>0)tc.lerp(cV,fw*.6);
+  if(rw>0){t2.copy(cR).lerp(cR2,fbm(x*.3,z*.3));tc.lerp(t2,rw);}
+  if(dc<7)tc.lerp(cD,(1-dc/7)*.7);
+  tc.multiplyScalar(.9+.18*vn(x*.8,z*.8));
+  col[v*3]=tc.r;col[v*3+1]=tc.g;col[v*3+2]=tc.b;pos.setY(v,h);
+ }
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
+ const terr=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));terr.receiveShadow=terr.castShadow=true;S.add(terr);
+ const mIdx=[];for(let v=0;v<N;v++)if(Math.abs(hY[v]-hN[v])>1e-3)mIdx.push(v);
+ const getH=(x,z)=>{const fx=cl(x+120,0,239.999),fz=cl(z+80,0,159.999),ix=Math.floor(fx),iz=Math.floor(fz),u=fx-ix,w=fz-iz,a=iz*241+ix;return hN[a]*(1-u)*(1-w)+hN[a+1]*u*(1-w)+hN[a+241]*(1-u)*w+hN[a+242]*u*w;};
+
+ const canvasTex=(w,h,paint)=>{const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'));return new THREE.CanvasTexture(c);};
+ const strata=canvasTex(4,256,g=>{const B=[[0,'#4a3826'],[.07,'#7a5737'],[.3,'#a77546'],[.55,'#c9a26b'],[.74,'#8d6b5f'],[1]];for(let k=0;k<5;k++){g.fillStyle=B[k][1];g.fillRect(0,B[k][0]*256,4,(B[k+1][0]-B[k][0])*256);}});
+ strata.wrapS=THREE.RepeatWrapping;
+ const BOT=-16,wm=new THREE.MeshStandardMaterial({map:strata,roughness:1,side:THREE.DoubleSide});
+ const edge=list=>{const n=list.length,p=new Float32Array(n*6),uv=new Float32Array(n*4),idx=[];list.forEach((v,k)=>{const x=pos.getX(v),z=pos.getZ(v);p.set([x,hN[v],z,x,BOT,z],k*6);uv.set([k/12,1,k/12,0],k*4);if(k<n-1){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const me=new THREE.Mesh(g,wm);me.receiveShadow=true;S.add(me);};
+ const E=[[],[],[],[]];for(let i=0;i<=240;i++){E[0].push(i);E[1].push(160*241+i);}for(let j=0;j<=160;j++){E[2].push(j*241);E[3].push(j*241+240);}E.forEach(edge);
+ const shadowTex=canvasTex(128,128,g=>{const gr=g.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.4)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);});
+ const shm=new THREE.Mesh(new THREE.PlaneGeometry(340,250),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,fog:false}));shm.rotation.x=-Math.PI/2;shm.position.y=BOT-.5;S.add(shm);
+ const soft=canvasTex(64,64,g=>{const gr=g.createRadialGradient(32,32,22,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+
+ const cx=v=>cl(v,-120,120),cz=v=>cl(v,-80,80);
+ const ribbon=n=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*6),3));const nr=new Float32Array(n*6);for(let k=0;k<n*2;k++)nr[k*3+1]=1;g.setAttribute('normal',new THREE.BufferAttribute(nr,3));const idx=[];for(let k=0;k<n-1;k++){const a=k*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}g.setIndex(idx);return g;};
+ const setRib=(g,P,T,hw,Y)=>{const a=g.attributes.position.array;for(let i=0;i<P.length;i++){const p=P[i],nx=-T[i].z*hw,nz=T[i].x*hw;a[i*6]=cx(p.x+nx);a[i*6+1]=Y[i];a[i*6+2]=cz(p.z+nz);a[i*6+3]=cx(p.x-nx);a[i*6+4]=Y[i];a[i*6+5]=cz(p.z-nz);}g.attributes.position.needsUpdate=true;};
+ const rG=ribbon(NR),yR=new Float32Array(NR);
+ const river=new THREE.Mesh(rG,new THREE.MeshStandardMaterial({color:0x2f7cc0,roughness:.22,metalness:.05}));river.receiveShadow=true;river.frustumCulled=false;S.add(river);
+ const cGm=ribbon(NC);setRib(cGm,CP,CT,3.6,CB.map(b=>b+.9));
+ const canal=new THREE.Mesh(cGm,new THREE.MeshStandardMaterial({color:0x2a8aa3,roughness:.22,metalness:.05}));canal.receiveShadow=true;canal.frustumCulled=false;S.add(canal);
+
+ const resM=new THREE.MeshStandardMaterial({color:0x2a6db0,roughness:.18,metalness:.05,transparent:true,opacity:.96,alphaMap:soft});
+ const damM=new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.85});
+ RES.forEach(r=>{const g=new THREE.CircleGeometry(1,48);g.rotateX(-Math.PI/2);const w=new THREE.Mesh(g,resM);w.scale.set(10,1,8.5);w.rotation.y=-Math.atan2(r.tz,r.tx);w.position.set(r.c.x,r.bed-3,r.c.z);w.receiveShadow=true;S.add(w);r.w=w;
+  const td=RT[r.i],dg=new THREE.BoxGeometry(1.8,3.3,15);dg.translate(0,1.65,0);const d=new THREE.Mesh(dg,damM);d.position.set(RP[r.i].x,r.bed-1.85,RP[r.i].z);d.rotation.y=-Math.atan2(td.z,td.x);d.castShadow=d.receiveShadow=true;S.add(d);r.d=d;});
+
+ const o=new THREE.Object3D();
+ const bodyG=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),roofG=new THREE.ConeGeometry(.78,1,4).rotateY(Math.PI/4).translate(0,.5,0);
+ const houses=list=>{const n=list.length,b=new THREE.InstancedMesh(bodyG,new THREE.MeshStandardMaterial({roughness:.8}),n),r=new THREE.InstancedMesh(roofG,new THREE.MeshStandardMaterial({roughness:.6}),n);
+  list.forEach((h,k)=>{o.position.set(h.x,h.y,h.z);o.rotation.set(0,h.r,0);o.scale.set(h.w,h.hh,h.d);o.updateMatrix();b.setMatrixAt(k,o.matrix);b.setColorAt(k,new THREE.Color(h.cb));o.position.y=h.y+h.hh;o.scale.set(h.w,h.rh,h.d);o.updateMatrix();r.setMatrixAt(k,o.matrix);r.setColorAt(k,new THREE.Color(h.cr));});
+  b.castShadow=r.castShadow=b.receiveShadow=true;S.add(b,r);return[b,r];};
+ const BODY=['#f1ece2','#e3e8ee','#f4e3c8','#dde7e0'],ROOF=['#2f6fb0','#3e8a4f','#b3392f','#6b7178'];
+ const vil=(x0,z0,rx,rz,n,minD)=>{const L=[];let tries=0;while(L.length<n&&tries++<800){const x=x0+(rnd()*2-1)*rx,z=z0+(rnd()*2-1)*rz;if(((x-x0)/rx)**2+((z-z0)/rz)**2>1)continue;if(near(RP,x,z)[0]<minD)continue;if(L.some(h=>Math.hypot(h.x-x,h.z-z)<2.3))continue;L.push({x,z,y:getH(x,z)-.05,r:rnd()*.6-.3+(rnd()<.5?0:Math.PI/2),w:1.3,d:1,hh:.9,rh:.65,cb:BODY[Math.floor(rnd()*4)],cr:ROOF[Math.floor(rnd()*4)]});}return L;};
+ const stn=[[78,-55.5,'НС-10'],[50,-52,'НС-11'],[22,-49.5,'НС-12']].map(([x,z,n])=>{const i=near(CP,x,z)[1],p=CP[i],T=CT[i],sx=p.x+T.z*5.5,sz=p.z-T.x*5.5;return{x:sx,z:sz,n,y:getH(sx,sz)-.05,r:-Math.atan2(T.z,T.x),w:2.4,d:1.9,hh:1.6,rh:1,cb:'#eef1f4',cr:'#2b62a8'};});
+ houses(vil(-50,15.5,13,8,24,3.2).concat(vil(14,19,7,5,16,6),stn));
+ const BL=[];for(let gx=0;gx<7;gx++)for(let gz=0;gz<5;gz++){const x=gx*4.2+rnd()*1.2,z=-77+gz*3.6+rnd();if(near(CP,x,z)[0]<9)continue;BL.push([x,z,1.6+rnd()*2.6,rnd()<.5]);}
+ const blk=new THREE.InstancedMesh(bodyG,new THREE.MeshStandardMaterial({roughness:.85}),BL.length);
+ BL.forEach(([x,z,hh,rot],k)=>{o.position.set(x,getH(x,z)-.05,z);o.rotation.set(0,rot?Math.PI/2:0,0);o.scale.set(3,hh,1.3);o.updateMatrix();blk.setMatrixAt(k,o.matrix);blk.setColorAt(k,new THREE.Color(['#e7e3da','#d9dde0','#efe6d2','#cfd6d9'][k%4]));});
+ blk.castShadow=blk.receiveShadow=true;S.add(blk);
+ [[40,-72],[43.5,-74]].forEach(([x,z])=>{const y=getH(x,z);[[new THREE.CylinderGeometry(.45,.65,12,10).translate(0,6,0),0xe9e6e1],[new THREE.CylinderGeometry(.47,.5,2.4,10).translate(0,13.2,0),0xc0392b]].forEach(([g,c])=>{const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.7}));me.position.set(x,y,z);me.castShadow=true;S.add(me);});});
+
+ const TR=[];for(let k=0;k<1600&&TR.length<240;k++){const x=40+rnd()*80,z=28+rnd()*52,mv=mas(x,z);if(mv<2.5||mv>11||near(RP,x,z)[0]<5)continue;TR.push([x,z]);}
+ const pine=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7).translate(0,.5,0),new THREE.MeshStandardMaterial({roughness:.9}),TR.length);
+ TR.forEach(([x,z],k)=>{const s=.7+rnd()*.5;o.position.set(x,getH(x,z)-.1,z);o.rotation.set(0,0,0);o.scale.set(s,s*(2.6+rnd()*1.4),s);o.updateMatrix();pine.setMatrixAt(k,o.matrix);pine.setColorAt(k,new THREE.Color().setHSL(.33+rnd()*.05,.3,.2+rnd()*.07));});
+ pine.castShadow=true;S.add(pine);
+ const rg=new THREE.IcosahedronGeometry(1,0);{const a=rg.attributes.position;for(let k=0;k<a.count;k++){const x=a.getX(k),y=a.getY(k),z=a.getZ(k),f=.75+.5*hash(x*3+y*7,z*5);a.setXYZ(k,x*f,y*f*.75,z*f);}rg.computeVertexNormals();}
+ const RK=[];for(let k=0;k<1600&&RK.length<90;k++){const x=45+rnd()*75,z=30+rnd()*50;if(mas(x,z)<5||near(RP,x,z)[0]<5)continue;RK.push([x,z]);}
+ const rock=new THREE.InstancedMesh(rg,new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),RK.length);
+ RK.forEach(([x,z],k)=>{const s=.8+rnd()*2;o.position.set(x,getH(x,z)+s*.2,z);o.rotation.set(rnd()*.5,rnd()*6,rnd()*.5);o.scale.set(s,s*(.7+rnd()*.6),s);o.updateMatrix();rock.setMatrixAt(k,o.matrix);rock.setColorAt(k,new THREE.Color().setHSL(.04+rnd()*.03,.45,.42+rnd()*.12));});
+ rock.castShadow=rock.receiveShadow=true;S.add(rock);
+
+ const RDP=path([[36,-80],[33,-62],[30,-50],[22,-25],[8,0],[-3,28],[-6,44],[8,62],[36,74],[62,80]],320),RDT=RDP.map((p,i)=>tang(RDP,i));
+ const yRd=RDP.map(p=>{let y=getH(p.x,p.z)+.15;const[dr,ri]=near(RP,p.x,p.z);if(dr<5)y=Math.max(y,RB[ri]+1.5);const[dc,ci]=near(CP,p.x,p.z);if(dc<6)y=Math.max(y,CB[ci]+2.5);return y;});
+ const rdG=ribbon(RDP.length);setRib(rdG,RDP,RDT,.75,yRd);
+ const road=new THREE.Mesh(rdG,new THREE.MeshStandardMaterial({color:0x56585b,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));road.receiveShadow=true;road.frustumCulled=false;S.add(road);
+
+ const pp=path([[-33,14.8],[-31,4],[-25,-8],[-20,-17],[-12,-29],[-2,-39],[8,-44.5],[12,-45.6]],160).map(p=>new THREE.Vector3(p.x,getH(p.x,p.z)+.8,p.z));
+ const pc=new THREE.CatmullRomCurve3(pp),pg=new THREE.TubeGeometry(pc,320,.38,8,false),pCount=pg.index.count,PB=pc.getSpacedPoints(400);
+ const pipe=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:0xe0581f,roughness:.5}));pipe.castShadow=true;S.add(pipe);
+ const NS=54,sup=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,1,.25).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x6d6a66}),NS);
+ for(let k=0;k<NS;k++){const p=PB[Math.round(k/(NS-1)*400)],g0=getH(p.x,p.z);o.position.set(p.x,g0,p.z);o.rotation.set(0,0,0);o.scale.set(1,Math.max(.05,p.y-g0),1);o.updateMatrix();sup.setMatrixAt(k,o.matrix);}S.add(sup);
+ const station=(x,z,roof)=>{const g=new THREE.Group();g.position.set(x,getH(x,z)-.05,z);const b=new THREE.Mesh(bodyG,new THREE.MeshStandardMaterial({color:0xeef1f4,roughness:.8}));b.scale.set(2.4,1.6,1.9);const r=new THREE.Mesh(roofG,new THREE.MeshStandardMaterial({color:roof,roughness:.6}));r.scale.set(2.4,1,1.9);r.position.y=1.6;b.castShadow=r.castShadow=true;g.add(b,r);S.add(g);return g;};
+ const ns1=station(-17.2,-17,0x2b62a8);
+ const intake=new THREE.Group();intake.position.set(-33,getH(-33,16.6),16.6);{const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.8,2.4).translate(0,.9,0),new THREE.MeshStandardMaterial({color:0xcfcac0,roughness:.8}));const tp=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.5),new THREE.MeshStandardMaterial({color:0x2f7cc0}));tp.position.y=1.86;b.castShadow=true;intake.add(b,tp);}S.add(intake);
+ const ci0=near(CP,12,-49.3)[1],ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.22,8,40),new THREE.MeshStandardMaterial({color:0xd63a2f,roughness:.5}));ring.rotation.x=Math.PI/2;ring.position.set(CP[ci0].x,CB[ci0]+.95,CP[ci0].z);S.add(ring);
+ const PROJ=[ns1,intake,ring];
+
+ const mkPts=(n,color,size)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:.9,depthWrite:false}));p.frustumCulled=false;S.add(p);return p;};
+ const NPr=280,rPts=mkPts(NPr,0xeef7ff,.7),ps=new Float32Array(NPr),pl=new Float32Array(NPr);for(let k=0;k<NPr;k++){ps[k]=rnd()*(NR-1);pl[k]=(rnd()*2-1)*2.4;}
+ const NPc=160,cPts=mkPts(NPc,0xe6fbff,.7),cs=new Float32Array(NPc),cla=new Float32Array(NPc);for(let k=0;k<NPc;k++){cs[k]=rnd()*(NC-1);cla[k]=(rnd()*2-1)*1.3;}
+ const NB=42,bPts=mkPts(NB,0x9fd3ff,1.1);
+
+ const vv=new THREE.Vector3(),box=$('#labels');
+ const at=(x,z,dy)=>new THREE.Vector3(x,getH(x,z)+dy,z);
+ const LB=[
+  {v:at(-84,8.6,2.5),kz:'Ащысу өзені',ru:'р. Ащысу',c:'river',t:1},
+  {v:at(98,77,3),kz:'Баянауыл таулары',ru:'Баянаульские горы',t:1},
+  {v:at(-50,11,3),kz:'Бірлік',ru:'Бирлик',t:1,dyn:4},
+  {v:at(15,17,3),kz:'Майқайың',ru:'Майкаин',t:1},
+  {v:at(14,-70,5.5),kz:'Екібастұз',ru:'Экибастуз',t:1},
+  {v:at(-55,-45,2.5),kz:'Сәтбаев каналы',ru:'Канал им. Сатпаева',c:'canal',t:1},
+  {v:at(113,-61,2.5),kz:'Ертістен',ru:'от Иртыша',c:'canal',t:1},
+  {v:at(-113,-40.6,2.5),kz:'Қарағандыға, Астанаға',ru:'на Караганду и Астану',c:'canal',t:1},
+  {v:at(-112,4.4,2.5),kz:'Шағанға қарай',ru:'к р. Шаган',c:'river',t:2},
+  {v:at(-6.5,46,2),kz:'Республикалық жол',ru:'Республиканская трасса',t:2,dyn:3},
+  {v:at(-33,16.6,3.4),kz:'Су алу құрылысы',ru:'Водозабор',c:'proj',t:2,proj:1},
+  {v:at(-17.2,-17,4),kz:'НС-1 көтергіш',ru:'НС-1 (подъём)',c:'proj',t:2,proj:1},
+  {v:new THREE.Vector3(CP[ci0].x,CB[ci0]+3.5,CP[ci0].z),kz:'Каналға қосылу',ru:'Подключение к каналу',c:'proj',t:1,proj:1}
+ ].concat(stn.map(s=>({v:new THREE.Vector3(s.x,s.y+3.6,s.z),kz:s.n,ru:s.n,t:2})),
+  [['Айыртау–Желтау','Айыртау–Желтау','0,5–1'],['Қаратоқа','Каратока','1–1,5'],['Майқайың','Майкаин','1,5–2'],['Ақмектеп–Бірлік','Акмектеп–Бирлик','2–2,5']].map(([a,b,c],k)=>({v:new THREE.Vector3(RES[k].c.x,RES[k].bed+3.4,RES[k].c.z),kz:a,ru:b,n:k+1,s:c+' млн м³',c:'proj',t:1,proj:1})));
+ const setLab=o=>{o.el.innerHTML=(o.n?`<b>${o.n}</b>`:'')+`<span class="nm">${o[lang]}${o.fl?TX[lang].flood:''}</span>`+(o.s?`<small>${o.s}</small>`:'');};
+ LB.forEach(o=>{o.el=document.createElement('div');o.el.className='lab hid '+(o.c||'');o.sh=false;box.appendChild(o.el);setLab(o);});
+ hook=()=>LB.forEach(setLab);
+ const labels=()=>{const w=stage.clientWidth,h=stage.clientHeight;for(const o of LB){let show=!(o.proj&&m<.5),d=0;if(show){vv.copy(o.v).project(cam);show=vv.z<1&&Math.abs(vv.x)<1.05&&Math.abs(vv.y)<1.05;if(show){d=cam.position.distanceTo(o.v);if(o.t===2&&d>125)show=false;}}
+  if(show!==o.sh){o.sh=show;o.el.classList.toggle('hid',!show);}if(!show)continue;const far=d>165;if(far!==o.fr){o.fr=far;o.el.classList.toggle('far',far);}
+  o.el.style.transform=`translate(${((vv.x+1)/2*w).toFixed(1)}px,${((1-vv.y)/2*h).toFixed(1)}px) translate(-50%,calc(-100% - 9px))`;}};
+
+ let mPrev=-1;const morph=()=>{if(Math.abs(m-mPrev)<1e-4)return;mPrev=m;const e=sm(m);for(const v of mIdx)pos.setY(v,hN[v]+(hY[v]-hN[v])*e);pos.needsUpdate=true;geo.computeVertexNormals();};
+ const yRes=new Float32Array(4);let tm=0;
+ const hydro=dt=>{
+  tm+=dt;const F=fillAt(t),P=pipeAt(t)*m,q=[0,1,2,3,4].map(qk),run=RM?0:dt;
+  RES.forEach((r,k)=>{const lv=r.bed-.35+1.45*cl(F*4-k,0,1)-(1-m)*2.5;yRes[k]=lv;r.w.position.y=lv;r.w.visible=m>.03;r.d.scale.y=Math.max(.001,m);r.d.visible=m>.01;});
+  const em=sm(m);
+  for(let i=0;i<NR;i++){const nY=RB[i]+lvl(q[kd[i]]),z=zone[i];let y=nY;if(z>=0){const fl=RB[i]+(FY[i]-RB[i])*em;y=nY+(Math.min(nY,Math.max(yRes[z]-.04,fl+.25))-nY)*m;}yR[i]=y;}
+  setRib(rG,RP,RT,11,yR);
+  const a=rPts.geometry.attributes.position.array;
+  for(let k=0;k<NPr;k++){let i=Math.floor(ps[k]);let v=(1.2+.3*Math.min(q[kd[i]],20))/sp;if(zone[i]>=0)v*=1-.7*m;ps[k]+=v*run;if(ps[k]>=NR-1)ps[k]=rnd()*40;i=Math.floor(ps[k]);const p=RP[i];let y=yR[i];if(zone[i]>=0&&m>.03)y=Math.max(y,yRes[zone[i]]);a[k*3]=p.x-RT[i].z*pl[k];a[k*3+1]=y+.06;a[k*3+2]=p.z+RT[i].x*pl[k];}
+  rPts.geometry.attributes.position.needsUpdate=true;
+  const c=cPts.geometry.attributes.position.array;
+  for(let k=0;k<NPc;k++){cs[k]+=3/spc*run;if(cs[k]>=NC-1)cs[k]=0;const i=Math.floor(cs[k]),p=CP[i];c[k*3]=p.x-CT[i].z*cla[k];c[k*3+1]=CB[i]+.96;c[k*3+2]=p.z+CT[i].x*cla[k];}
+  cPts.geometry.attributes.position.needsUpdate=true;
+  const on=P>.05&&m>.95;bPts.visible=on;
+  if(on){const b=bPts.geometry.attributes.position.array;for(let k=0;k<NB;k++){const u=(k/NB+tm*.05*(RM?0:1))%1,p=PB[Math.floor(u*400)];b[k*3]=p.x;b[k*3+1]=p.y+.45;b[k*3+2]=p.z;}bPts.geometry.attributes.position.needsUpdate=true;}
+  pg.setDrawRange(0,Math.floor(pCount*m/3)*3);pipe.visible=m>.01;sup.count=Math.round(NS*m);
+  PROJ.forEach(g=>{g.visible=m>.01;});ns1.scale.setScalar(Math.max(.001,m));intake.scale.setScalar(Math.max(.001,m));
+  ring.scale.setScalar(Math.max(.001,m)*(1+(on&&!RM?.18*Math.sin(tm*4):0)));
+  LB.forEach(o=>{if(!o.dyn)return;const fl=lvl(q[o.dyn])>(o.dyn===4?.95:1.5);if(fl!==o.fl){o.fl=fl;o.el.classList.toggle('flood',fl);setLab(o);}});
+ };
+
+ let tw=null;
+ fly=c=>{const p1=new THREE.Vector3(c[0],c[1],c[2]),t1=new THREE.Vector3(c[3],c[4],c[5]);if(RM){cam.position.copy(p1);ctl.target.copy(t1);return;}tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,u:0};};
+ ctl.addEventListener('start',()=>{tw=null;});
+ const c0=ST[0].cam;cam.position.set(c0[0],c0[1],c0[2]);ctl.target.set(c0[3],c0[4],c0[5]);
+ const roS=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=cl(40*1.35/cam.aspect,40,62);cam.updateProjectionMatrix();});roS.observe(stage);
+ let last=performance.now(),first=true;
+ const loop=now=>{
+  const dt=cl((now-last)/1000,0,.05);last=Math.max(last,now);
+  if(playing){t=(t+dt/1.6)%12;tr.value=t;cursor();}
+  if(m!==mode){const d=mode-m;m+=Math.sign(d)*Math.min(Math.abs(d),RM?1:dt*.85);}
+  morph();
+  if(tw){tw.u=Math.min(1,tw.u+dt/1.5);const u=tw.u,e=u<.5?4*u*u*u:1-((-2*u+2)**3)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(u>=1)tw=null;}
+  ctl.update();hydro(dt);labels();rd();R.render(S,cam);
+  if(first){first=false;$('#load').hidden=true;}
+  requestAnimationFrame(loop);
+ };
+ requestAnimationFrame(loop);
+}
+
+txt();
+if(window.THREE&&THREE.OrbitControls){setTimeout(()=>{try{init();has3d=true;m=mode;}catch(e){console.error(e);$('#load').textContent=TX[lang].fail;}},30);}else{$('#load').textContent=TX[lang].fail;}
+}
+</script>
+</body>
+</html>
